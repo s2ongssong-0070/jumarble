@@ -103,10 +103,10 @@ const PATTERN=[
 ];
 const TILES=[{n:'출발',ic:'flag',c:'#ffb3c6',m:'한 바퀴 완주! 건배 한 번'}].concat([...Array(23)].map((_,i)=>PATTERN[i%4]));
 // [이름, 잔 수, 확률(%)] - 확률 합계 100
-const ROUL=[['별청1잔',1,30],['별청2잔',2,5],['별청3잔',3,4],['별청4잔',4,3],['별청5잔',5,2],['별청6잔',6,1],['별청7잔',7,1],['별청원샷',1,0.5],['꽝',0,53.5]];
+// [이름, 잔 수, 실제 확률(%), 룰렛 그림 크기(%)]
+const ROUL=[['별청1잔',1,30,22],['별청2잔',2,5,9],['별청3잔',3,4,8],['별청4잔',4,3,7],['별청5잔',5,2,6.5],['별청6잔',6,1,6],['별청7잔',7,1,5.5],['별청원샷',1,0.5,5],['꽝',0,53.5,31]];
 const WSUM=ROUL.reduce((a,r)=>a+r[2],0);
-// 룰렛 그림은 작은 칸도 글자가 보이게 최소 6% 크기로 그림 (실제 확률은 위 숫자대로)
-const VW=ROUL.map(r=>Math.max(r[2],6)),VSUM=VW.reduce((a,b)=>a+b,0);
+const VW=ROUL.map(r=>r[3]),VSUM=VW.reduce((a,b)=>a+b,0);
 const ARC=(()=>{let a=0;return VW.map(v=>{const s=a,w=v/VSUM*360;a+=w;return[s,w]})})();
 function pickK(){let x=Math.random()*WSUM;for(let i=0;i<ROUL.length;i++){x-=ROUL[i][2];if(x<0)return i}return ROUL.length-1}
 const RCOL=['#ffb3c6','#ffd0a8','#fff1a8','#c7f0b5','#9fe2c4','#a9d8f5','#c7c6fb','#f5b8f0','#e6dfe8'];
