@@ -30,6 +30,15 @@ body.pc .board{outline:2px dashed #e7c9d6;width:min(100vw,calc(100vh*9/16))}
 .nm small{font-size:.8em}
 .mid{grid-area:2/2/9/5;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:1.5cqmin}
 .hint{order:-1;margin-bottom:2cqmin}
+.pbtn{order:-2;font:inherit;font-size:4.4cqmin;border:0;border-radius:99px;background:#fffdf8;border:.6cqmin solid var(--pink);color:var(--ink);padding:1.4cqmin 6cqmin;margin-bottom:2cqmin;cursor:pointer;min-height:44px}
+body:not(.pc) .pbtn{display:none}
+.board{transition:transform .45s cubic-bezier(.3,1.2,.4,1);transform-origin:top right}
+body.paused .board{transform:scale(.3)}
+body.paused .mid>*:not(.ptag){visibility:hidden}
+.ptag{display:none;position:absolute;inset:30% 0 auto;margin:auto;width:max-content;font-size:14cqmin;background:var(--pink);color:var(--ink);border-radius:99px;padding:2cqmin 8cqmin;box-shadow:0 2cqmin 4cqmin #5b466044}
+body.paused .ptag{display:block}
+.startBtn{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:inherit;font-size:30px;border:0;border-radius:99px;background:var(--hot);color:#fff;padding:22px 48px;white-space:nowrap;box-shadow:0 10px 0 #d9547a,0 16px 30px #5b466055;cursor:pointer;z-index:20}
+body.pc.paused .startBtn{display:block}
 .hud{display:flex;align-items:center;gap:3cqmin;background:#fffdf8;border:.8cqmin solid var(--pink);border-radius:99px;padding:1.2cqmin 1.4cqmin 1.2cqmin 4cqmin;box-shadow:0 1cqmin 2cqmin #5b466033}
 .logo{display:none}
 .stat{font-size:5cqmin;white-space:nowrap}
@@ -78,6 +87,7 @@ button:focus-visible{outline:3px solid #8fd9c0;outline-offset:2px}
     <div class="hud"><div class="stat" id="stat">오늘 <b>0잔</b> · 1바퀴째</div>
     <button class="dice" id="dice" aria-label="주사위 굴리기"></button></div>
     <div class="hint">주사위를 눌러요</div>
+    <button class="pbtn" id="pauseBtn">일시정지</button>
     <button class="reset" id="reset">새 게임</button>
     <button class="reset snd" id="sndBtn">소리 켜짐</button>
     <div class="card" id="card">
@@ -86,9 +96,11 @@ button:focus-visible{outline:3px solid #8fd9c0;outline-offset:2px}
       <button class="ok" id="cOk">확인</button>
     </div>
     <div class="toast" id="toast"></div>
+    <div class="ptag">잠시 멈춤</div>
     <div class="net" id="net"><i></i><span id="netT">연결 중</span></div>
   </div>
 </div>
+<button class="startBtn" id="startBtn">게임 다시 시작</button>
 <div class="setup" id="setup" hidden>
   <h1>주류마블 리모컨 연결</h1>
   <p>아래 두 링크를 쓰면 돼요. 방송 폰의 프리즘 웹 위젯에는 방송용 링크를, 다른 폰이나 태블릿에는 리모컨 링크를 열어주세요.</p>
@@ -129,8 +141,8 @@ function send(topic,obj,retain){const msg=JSON.stringify(obj);
 function net(on,t){$('net').classList.toggle('on',on);$('netT').textContent=t}
 function onMsg(topic,msg){let d;try{d=JSON.parse(msg)}catch(e){return}if(!d||typeof d!=='object')return;
   if(topic==='cmd'&&d.from!==ME)apply(d);
-  if(topic==='state'&&!REMOTE&&!busy&&!$('card').classList.contains('show')){const v=clean(d);if(v){S=v;render()}}}
-function clean(d){const n=x=>Number.isFinite(+x)?Math.max(0,Math.floor(+x)):0;if(typeof d.pos!=='number')return null;return{pos:n(d.pos)%24,cups:n(d.cups),lap:Math.max(1,n(d.lap)),die:Math.min(6,Math.max(1,n(d.die)))}}
+  if(topic==='state'&&!REMOTE){const v=clean(d);if(!v)return;if(S.paused!==v.paused){S.paused=v.paused;showPause()}if(!busy&&!$('card').classList.contains('show')){S=v;render()}}}
+function clean(d){const n=x=>Number.isFinite(+x)?Math.max(0,Math.floor(+x)):0;if(typeof d.pos!=='number')return null;return{pos:n(d.pos)%24,cups:n(d.cups),lap:Math.max(1,n(d.lap)),die:Math.min(6,Math.max(1,n(d.die))),paused:d.paused===true}}
 function connect(){
   if(Q.has('local')&&'BroadcastChannel' in window){chan=new BroadcastChannel('jm-'+ROOM);chan.onmessage=e=>onMsg(e.data.topic,e.data.msg);net(true,REMOTE?'리모컨':'방송 화면')}
   if(!window.mqtt){if(!chan)net(false,'연결 안 됨');return}
@@ -139,7 +151,7 @@ function connect(){
   client.on('close',()=>net(false,'다시 연결 중'));
   client.on('message',(t,m)=>onMsg(t.split('/').pop(),m.toString()));
 }
-const fresh=()=>({pos:0,cups:0,lap:1,die:1});
+const fresh=()=>({pos:0,cups:0,lap:1,die:1,paused:false});
 function save(){try{localStorage.setItem('jumarble-mini'+ROOM,JSON.stringify(S))}catch(e){}}
 function cell(i){if(i<=4)return[9,5-i];if(i<=12)return[9-(i-4),1];if(i<=16)return[1,1+(i-12)];return[1+(i-16),5]}
 function drawBoard(){
@@ -156,7 +168,8 @@ function drawDie(v){
   $('dice').innerHTML=[...Array(9)].map((_,i)=>'<i class="'+(p.includes(i)?'on':'')+'"></i>').join('');
   $('dice').classList.toggle('one',v===1);
 }
-function render(){if(REMOTE&&!busy)send('state',S,true);
+function showPause(){document.body.classList.toggle('paused',!!S.paused);if(S.paused){$('card').classList.remove('show')}}
+function render(){showPause();if(REMOTE&&!busy)send('state',S,true);
   document.querySelectorAll('.tok').forEach(e=>e.remove());
   $('t'+S.pos).insertAdjacentHTML('beforeend','<span class="tok" aria-label="쏭이탱"></span>');
   $('stat').innerHTML='오늘 <b>'+S.cups+'잔</b> · '+S.lap+'바퀴째';
@@ -199,10 +212,11 @@ function doCmd(ev){ev.from=ME;send('cmd',ev);apply(ev)}
 function apply(ev){
   if(ev.t==='roll'){const v=+ev.v,k=+ev.k;if(v>=1&&v<=6&&k>=0&&k<ROUL.length)animRoll(v,k)}
   else if(ev.t==='close')closeCard(true);
-  else if(ev.t==='reset'){S=fresh();busy=false;spinning=false;$('card').classList.remove('show');render();toast('새 게임 시작!')}
+  else if(ev.t==='pause'||ev.t==='resume'){S.paused=ev.t==='pause';showPause();if(REMOTE)send('state',S,true)}
+  else if(ev.t==='reset'){S.paused=false;S=fresh();busy=false;spinning=false;$('card').classList.remove('show');render();toast('새 게임 시작!')}
 }
 function roll(){
-  if(!REMOTE&&ROOM)return;
+  if(!REMOTE&&ROOM)return;if(S.paused)return;
   if($('card').classList.contains('show')){if(!spinning)doCmd({t:'close'});return}
   if(busy)return;
   doCmd({t:'roll',v:1+Math.floor(Math.random()*6),k:pickK()});
@@ -237,6 +251,8 @@ function spin(t){
   setTimeout(()=>{const [name,c]=ROUL[k];S.cups+=c;name==='꽝'?FX.miss():name.includes('원샷')?FX.oneshot():FX.win(c);$('res').textContent=name==='꽝'?'꽝! 통과':name+'!';spinning=false;$('cOk').style.visibility='';render()},reduce?50:4100);
 }
 $('dice').addEventListener('click',roll);
+$('pauseBtn').addEventListener('click',()=>{if(busy){toast('카드를 닫고 눌러주세요');return}if(!S.paused)doCmd({t:'pause'})});
+$('startBtn').addEventListener('click',()=>{if(S.paused)doCmd({t:'resume'})});
 const sndLabel=()=>{$('sndBtn').textContent=SND.on?'소리 켜짐':'소리 꺼짐'};sndLabel();
 $('sndBtn').addEventListener('click',()=>{SND.on=!SND.on;try{localStorage.setItem('jm-sound',SND.on?'on':'off')}catch(e){}sndLabel();if(SND.on){ac();FX.card()}});
 document.addEventListener('pointerdown',()=>{if(SND.on)ac()},{once:true});
