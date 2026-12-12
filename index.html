@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주류마블 게임판</title>
+<meta name="claude:search" content="방송 화면 구석에 작게 띄우는 정사각형 술 테마 주사위 보드게임판입니다. 혼자 주사위를 굴려 24칸을 돌며 별청한잔, 물한잔, 랜덤게임 룰렛, 팔벌려뛰기 미션을 진행합니다. 파스텔톤 칸에 귀여운 잔, 물방울, 룰렛 그림이 들어간 보드게임 판처럼 보입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fbe9f1;--ink:#5b4660;--tile:#fffdf8;--pink:#ffb3c6;--hot:#ff6f91}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:var(--bg)}
+body{color:var(--ink);font:16px/1.3 "Jua",system-ui,sans-serif;display:grid;place-items:center;overflow:hidden}
+.board{position:relative;width:min(100vw,100vh);aspect-ratio:1;container-type:size;display:grid;grid-template:repeat(7,minmax(0,1fr))/repeat(7,minmax(0,1fr));gap:.8cqmin;padding:1.2cqmin;background:var(--bg)}
+.t{position:relative;background:var(--tile);border:.7cqmin solid var(--c);border-radius:2.6cqmin;display:flex;flex-direction:column;align-items:center;overflow:hidden;box-shadow:0 .6cqmin 0 color-mix(in srgb,var(--c) 70%,#5b4660)}
+.t.corner{background:color-mix(in srgb,var(--c) 45%,#fff)}
+.t svg{width:62%;flex:1;margin-top:12%;min-height:0}
+.nm{font-size:2.5cqmin;line-height:1;padding:0 .3cqmin 1cqmin;text-align:center;white-space:nowrap}
+.no{position:absolute;top:0;left:0;background:var(--c);border-radius:0 0 1.6cqmin 0;padding:.3cqmin 1cqmin .3cqmin .8cqmin;font-size:2.3cqmin}
+.t.hit{animation:hit .5s ease}
+@keyframes hit{50%{transform:scale(1.15);z-index:2}}
+.tok{position:absolute;top:.6cqmin;right:.6cqmin;width:4.6cqmin;aspect-ratio:1;border-radius:50%;background:var(--hot);border:.6cqmin solid #fff;box-shadow:0 .4cqmin .8cqmin #5b466055;display:grid;place-items:center;color:#fff;font-size:2.4cqmin;z-index:1}
+.mid{grid-area:2/2/7/7;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5cqmin;margin:1cqmin;background:#fffdf8;border-radius:5cqmin;border:.8cqmin dashed var(--pink)}
+.logo{font-size:7cqmin;color:var(--hot);line-height:1}
+.stat{font-size:4cqmin}
+.stat b{color:var(--hot);font-weight:400}
+.dice{width:18cqmin;aspect-ratio:1;background:#fff;border-radius:22%;padding:11%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);box-shadow:0 1cqmin 0 #e7c9d6;border:.6cqmin solid #f3d3e0;cursor:pointer}
+.dice i{border-radius:50%;margin:12%}
+.dice i.on{background:var(--ink)}
+.dice.one i.on{background:var(--hot)}
+.dice.roll{animation:shake .12s linear infinite}
+@keyframes shake{50%{transform:rotate(14deg) scale(1.08)}}
+.hint{font-size:3cqmin;opacity:.6}
+.reset{position:absolute;right:2cqmin;bottom:2cqmin;font:inherit;font-size:2.8cqmin;border:0;border-radius:99px;background:#f6e3ef;color:var(--ink);padding:1cqmin 2.4cqmin;cursor:pointer;min-height:0}
+.card{position:absolute;inset:0;background:#fffdf8;border-radius:4.4cqmin;border:.9cqmin solid var(--c);display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:2.5cqmin;text-align:center;z-index:3}
+.card.show{display:flex;animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.card h2{margin:0;font-weight:400;font-size:6cqmin;background:var(--c);border-radius:99px;padding:.6cqmin 4cqmin}
+.msg{font-size:5cqmin;line-height:1.25;word-break:keep-all;display:grid;place-items:center;flex:1;width:100%}
+.ok{font:inherit;font-size:4.2cqmin;border:0;border-radius:99px;background:var(--pink);color:var(--ink);padding:1.4cqmin 8cqmin;cursor:pointer}
+.wheelbox{position:relative;width:34cqmin;aspect-ratio:1;margin:1cqmin auto}
+.wheel{position:absolute;inset:0;border-radius:50%;border:.8cqmin solid #fff;box-shadow:0 0 0 .6cqmin var(--ink);transition:transform 4s cubic-bezier(.12,.8,.2,1)}
+.wheel span{position:absolute;left:50%;top:50%;width:50%;height:4cqmin;margin-top:-2cqmin;transform-origin:0 50%;text-align:right;padding-right:1.4cqmin;font-size:2.7cqmin;line-height:4cqmin;white-space:nowrap}
+.wheelbox::after{content:"";position:absolute;left:50%;top:-1.6cqmin;margin-left:-2cqmin;border:2cqmin solid transparent;border-top:3.6cqmin solid var(--ink)}
+.wheelbox::before{content:"";position:absolute;left:50%;top:50%;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#fff;border:.7cqmin solid var(--ink);z-index:1}
+.res{font-size:6cqmin;color:var(--hot);min-height:1.2em}
+.toast{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:var(--pink);font-size:4.4cqmin;padding:1.4cqmin 3.4cqmin;border-radius:99px;white-space:nowrap;display:none;z-index:5}
+.toast.show{display:block;animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
+.net{position:absolute;left:2cqmin;bottom:2cqmin;font-size:2.6cqmin;opacity:.7}
+.net i{display:inline-block;width:1.8cqmin;height:1.8cqmin;border-radius:50%;background:#ccc;margin-right:.8cqmin}
+.net.on i{background:#3fbf8f}
+.setup{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:14px;padding:20px;max-width:560px;margin:auto;z-index:10}
+.setup h1{margin:0;font-weight:400;font-size:34px;color:var(--hot)}
+.setup p{margin:0;font-size:17px}
+.setup .lk{background:#fff;border-radius:16px;padding:14px;display:grid;gap:8px;border:3px solid var(--pink)}
+.setup code{font:14px/1.4 ui-monospace,monospace;overflow-wrap:anywhere;background:#fbe9f1;padding:8px;border-radius:8px}
+.setup button{font:inherit;font-size:17px;min-height:44px;border:0;border-radius:99px;background:var(--pink);color:var(--ink);cursor:pointer}
+body.remote{display:flex;flex-direction:column}
+button:focus-visible{outline:3px solid #8fd9c0;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="board" id="board">
+  <div class="mid" id="mid">
+    <div class="logo">주류마블</div>
+    <div class="stat" id="stat">오늘 <b>0잔</b> · 1바퀴째</div>
+    <button class="dice" id="dice" aria-label="주사위 굴리기"></button>
+    <div class="hint">주사위를 눌러요</div>
+    <button class="reset" id="reset">새 게임</button>
+    <div class="card" id="card">
+      <h2 id="cTitle"></h2>
+      <div class="msg" id="cMsg"></div>
+      <button class="ok" id="cOk">확인</button>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="net" id="net"><i></i><span id="netT">연결 중</span></div>
+  </div>
+</div>
+<div class="setup" id="setup" hidden>
+  <h1>주류마블 리모컨 연결</h1>
+  <p>아래 두 링크를 쓰면 돼요. 방송 폰의 프리즘 웹 위젯에는 방송용 링크를, 다른 폰이나 태블릿에는 리모컨 링크를 열어주세요.</p>
+  <div class="lk"><b>방송용 링크 (프리즘 웹 위젯)</b><code id="lOver"></code><button id="cOver">복사</button></div>
+  <div class="lk"><b>리모컨 링크 (다른 기기)</b><code id="lRem"></code><button id="cRem">복사</button></div>
+  <p>두 링크는 같은 방 번호로 이어져 있어요. 방 번호를 바꾸고 싶으면 <button id="newRoom" style="padding:0 14px">새 방 만들기</button></p>
+</div>
+<script>
+{
+const PATTERN=[
+ {n:'별청한잔',ic:'glass',c:'#9fe2c4',m:'별청한잔! 짠하고 한 잔',cup:1},
+ {n:'물한잔',ic:'water',c:'#a9d8f5',m:'물 한 잔 마시고 숨 고르기'},
+ {n:'랜덤게임',k:'random',ic:'wheel',c:'#ffd0a8'},
+ {n:'술깨자',ic:'jump',c:'#d5c2f7',m:'술 깨자! 팔벌려뛰기 10회'}
+];
+const TILES=[{n:'출발',ic:'flag',c:'#ffb3c6',m:'한 바퀴 완주! 건배 한 번'}].concat([...Array(23)].map((_,i)=>PATTERN[i%4]));
+const ROUL=[['별청1잔',1],['별청2잔',2],['별청3잔',3],['별청4잔',4],['별청5잔',5],['별청6잔',6],['별청7잔',7],['별청원샷',1],['꽝',0]];
+const RCOL=['#ffb3c6','#ffd0a8','#fff1a8','#c7f0b5','#9fe2c4','#a9d8f5','#c7c6fb','#f5b8f0','#e6dfe8'];
+const ICON={glass:'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 7h20l-3 27H13z" fill="#fff" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M11.4 15h17.2l-2 18H13.4z" fill="#7dd6b0"/><path d="M10 7h20l-3 27H13z" fill="none" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 10h3" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="21" r="1.5" fill="#5b4660"/><circle cx="23" cy="21" r="1.5" fill="#5b4660"/><ellipse cx="14.2" cy="23.5" rx="2" ry="1.2" fill="#ff9fb8"/><ellipse cx="25.8" cy="23.5" rx="2" ry="1.2" fill="#ff9fb8"/><path d="M18.3 23 q1.7 1.8 3.4 0" fill="none" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',water:'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4C14 13 10 18 10 24a10 10 0 0 0 20 0c0-6-4-11-10-20z" fill="#8cccf3" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M14.5 21c0-2 1-4 2.5-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="24" r="1.5" fill="#5b4660"/><circle cx="23" cy="24" r="1.5" fill="#5b4660"/><ellipse cx="14.2" cy="26.5" rx="2" ry="1.2" fill="#ff9fb8"/><ellipse cx="25.8" cy="26.5" rx="2" ry="1.2" fill="#ff9fb8"/><path d="M18.3 26 q1.7 1.8 3.4 0" fill="none" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',wheel:'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 20V6a14 14 0 0 1 14 14z" fill="#ffb3c6"/><path d="M20 20h14a14 14 0 0 1-14 14z" fill="#fff1a8"/><path d="M20 20v14A14 14 0 0 1 6 20z" fill="#9fe2c4"/><path d="M20 20H6A14 14 0 0 1 20 6z" fill="#a9d8f5"/><circle cx="20" cy="20" r="14" fill="none" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="20" cy="20" r="3" fill="#fff" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M16.5 2h7L20 8z" fill="#ff6f91" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',jump:'<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="11" r="6" fill="#ffe0cc" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="18" cy="10.5" r="1" fill="#5b4660"/><circle cx="22" cy="10.5" r="1" fill="#5b4660"/><path d="M18.5 13q1.5 1.2 3 0" fill="none" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 17v9M20 19l-8-8M20 19l8-8M20 26l-6 9M20 26l6 9" fill="none" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6"/><path d="M31 15q1.5 2.5 0 4q-1.5-1.5 0-4z" fill="#8cccf3"/><path d="M8 17q1.5 2.5 0 4q-1.5-1.5 0-4z" fill="#8cccf3"/></svg>',flag:'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 36V5" fill="none" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6"/><path d="M11 6c6-3 10 3 18 0v13c-8 3-12-3-18 0z" fill="#ff8fab" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="20" cy="12.5" r="2.6" fill="#fff1a8"/><circle cx="11" cy="4.5" r="2.2" fill="#fff1a8" stroke="#5b4660" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>'};
+const $=id=>document.getElementById(id);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let S,busy=false,spinning=false;
+const Q=new URLSearchParams(location.search),ROOM=(Q.get('room')||'').replace(/[^a-z0-9]/gi,'').slice(0,24),REMOTE=Q.has('remote'),ME=Math.random().toString(36).slice(2,10);
+let client=null,chan=null;
+function send(topic,obj,retain){const msg=JSON.stringify(obj);
+  if(chan)chan.postMessage({topic,msg});
+  if(client&&client.connected)client.publish('jumarble/'+ROOM+'/'+topic,msg,{retain:!!retain,qos:0});}
+function net(on,t){$('net').classList.toggle('on',on);$('netT').textContent=t}
+function onMsg(topic,msg){let d;try{d=JSON.parse(msg)}catch(e){return}if(!d||typeof d!=='object')return;
+  if(topic==='cmd'&&d.from!==ME)apply(d);
+  if(topic==='state'&&!REMOTE&&!busy&&!$('card').classList.contains('show')){const v=clean(d);if(v){S=v;render()}}}
+function clean(d){const n=x=>Number.isFinite(+x)?Math.max(0,Math.floor(+x)):0;if(typeof d.pos!=='number')return null;return{pos:n(d.pos)%24,cups:n(d.cups),lap:Math.max(1,n(d.lap)),die:Math.min(6,Math.max(1,n(d.die)))}}
+function connect(){
+  if(Q.has('local')&&'BroadcastChannel' in window){chan=new BroadcastChannel('jm-'+ROOM);chan.onmessage=e=>onMsg(e.data.topic,e.data.msg);net(true,REMOTE?'리모컨':'방송 화면')}
+  if(!window.mqtt){if(!chan)net(false,'연결 안 됨');return}
+  client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'jm_'+ME,clean:true,reconnectPeriod:2000,connectTimeout:8000});
+  client.on('connect',()=>{net(true,REMOTE?'리모컨 연결됨':'방송 화면 연결됨');client.subscribe(['jumarble/'+ROOM+'/cmd','jumarble/'+ROOM+'/state']);if(REMOTE)send('state',S,true)});
+  client.on('close',()=>net(false,'다시 연결 중'));
+  client.on('message',(t,m)=>onMsg(t.split('/').pop(),m.toString()));
+}
+const fresh=()=>({pos:0,cups:0,lap:1,die:1});
+function save(){try{localStorage.setItem('jumarble-mini'+ROOM,JSON.stringify(S))}catch(e){}}
+function cell(i){if(i<=6)return[7,7-i];if(i<=12)return[7-(i-6),1];if(i<=18)return[1,1+(i-12)];return[1+(i-18),7]}
+function drawBoard(){
+  const b=$('board');
+  TILES.forEach((t,i)=>{
+    const d=document.createElement('div'),[r,c]=cell(i);
+    d.className='t'+(i%6===0?' corner':'');d.id='t'+i;d.style.gridArea=r+'/'+c;d.style.setProperty('--c',t.c);
+    d.innerHTML=(i?'<span class="no">'+i+'</span>':'')+(ICON[t.ic]||'')+'<div class="nm">'+t.n+'</div>';
+    b.insertBefore(d,$('mid'));
+  });
+}
+function drawDie(v){
+  const p={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[v];
+  $('dice').innerHTML=[...Array(9)].map((_,i)=>'<i class="'+(p.includes(i)?'on':'')+'"></i>').join('');
+  $('dice').classList.toggle('one',v===1);
+}
+function render(){if(REMOTE&&!busy)send('state',S,true);
+  document.querySelectorAll('.tok').forEach(e=>e.remove());
+  $('t'+S.pos).insertAdjacentHTML('beforeend','<span class="tok">나</span>');
+  $('stat').innerHTML='오늘 <b>'+S.cups+'잔</b> · '+S.lap+'바퀴째';
+  drawDie(S.die);save();
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),1800)}
+function showCard(t,msg){
+  const c=$('card');c.style.setProperty('--c',t.c);$('cTitle').textContent=t.n;$('cMsg').textContent=msg;c.classList.add('show');
+}
+function closeCard(force){if(spinning&&!force)return;spinning=false;$('card').classList.remove('show');busy=false;if(REMOTE)send('state',S,true)}
+function doCmd(ev){ev.from=ME;send('cmd',ev);apply(ev)}
+function apply(ev){
+  if(ev.t==='roll'){const v=+ev.v,k=+ev.k;if(v>=1&&v<=6&&k>=0&&k<ROUL.length)animRoll(v,k)}
+  else if(ev.t==='close')closeCard(true);
+  else if(ev.t==='reset'){S=fresh();busy=false;spinning=false;$('card').classList.remove('show');render();toast('새 게임 시작!')}
+}
+function roll(){
+  if(!REMOTE&&ROOM)return;
+  if($('card').classList.contains('show')){if(!spinning)doCmd({t:'close'});return}
+  if(busy)return;
+  doCmd({t:'roll',v:1+Math.floor(Math.random()*6),k:Math.floor(Math.random()*ROUL.length)});
+}
+let nextK=0;
+async function animRoll(v,k){
+  if($('card').classList.contains('show'))closeCard(true);else if(busy)return;
+  busy=true;nextK=k;
+  const d=$('dice');d.classList.add('roll');
+  for(let i=0;i<10;i++){drawDie(1+Math.floor(Math.random()*6));await wait(60)}
+  S.die=v;drawDie(v);d.classList.remove('roll');
+  await wait(250);
+  for(let i=0;i<v;i++){
+    S.pos=(S.pos+1)%24;if(S.pos===0){S.lap++;toast('한 바퀴 완주!')}
+    render();const t=$('t'+S.pos);t.classList.remove('hit');void t.offsetWidth;t.classList.add('hit');await wait(230);
+  }
+  land();
+}
+function land(){
+  const t=TILES[S.pos];
+  if(t.k==='random'){spin(t);return}
+  if(t.cup)S.cups+=t.cup;
+  showCard(t,t.m);render();
+}
+function spin(t){
+  const n=ROUL.length,seg=360/n,k=nextK;
+  showCard(t,'');spinning=true;$('cOk').style.visibility='hidden';
+  const grad=RCOL.map((c,i)=>c+' '+(i*seg)+'deg '+((i+1)*seg)+'deg').join(',');
+  $('cMsg').innerHTML='<div><div class="wheelbox"><div class="wheel" id="wheel" style="background:conic-gradient('+grad+')">'+ROUL.map((r,i)=>'<span style="transform:rotate('+(i*seg+seg/2-90)+'deg)">'+r[0]+'</span>').join('')+'</div></div><div class="res" id="res"></div></div>';
+  const rot=360*6-(k*seg+seg/2)+(Math.random()-.5)*seg*.7;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{$('wheel').style.transform='rotate('+rot+'deg)'}));
+  setTimeout(()=>{const [name,c]=ROUL[k];S.cups+=c;$('res').textContent=name==='꽝'?'꽝! 통과':name+'!';spinning=false;$('cOk').style.visibility='';render()},reduce?50:4100);
+}
+$('dice').addEventListener('click',roll);
+$('cOk').addEventListener('click',()=>{if(!spinning)doCmd({t:'close'})});
+$('reset').addEventListener('click',()=>doCmd({t:'reset'}));
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();roll()}});
+function start(d){
+  let v=d&&typeof d.pos==='number'?d:null;
+  if(!v)try{v=JSON.parse(localStorage.getItem('jumarble-mini'+ROOM))}catch(e){}
+  S=v&&typeof v.pos==='number'?v:fresh();
+  drawBoard();
+  if(ROOM&&!REMOTE){$('reset').hidden=true;$('cOk').hidden=true;document.querySelector('.hint').textContent='리모컨으로 주사위를 굴려요'}
+  if(REMOTE)document.querySelector('.hint').textContent='주사위를 누르면 방송 화면도 같이 움직여요';
+  render();
+  if(ROOM)connect();else setup();
+}
+function setup(){
+  let r;try{r=localStorage.getItem('jm-room')}catch(e){}
+  if(!r){r=Math.random().toString(36).slice(2,10);try{localStorage.setItem('jm-room',r)}catch(e){}}
+  const base=location.origin+location.pathname;
+  $('lOver').textContent=base+'?room='+r;$('lRem').textContent=base+'?room='+r+'&remote';
+  $('setup').hidden=false;$('net').hidden=true;
+}
+const copy=(id,btn)=>{navigator.clipboard?.writeText($(id).textContent).then(()=>{$(btn).textContent='복사됨'},()=>{$(btn).textContent='길게 눌러 복사해 주세요'})};
+$('cOver').addEventListener('click',()=>copy('lOver','cOver'));
+$('cRem').addEventListener('click',()=>copy('lRem','cRem'));
+$('newRoom').addEventListener('click',()=>{try{localStorage.removeItem('jm-room')}catch(e){}setup()});
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+}
+</script>
+</body>
+</html>
