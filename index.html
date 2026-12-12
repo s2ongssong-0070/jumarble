@@ -4,53 +4,56 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>주류마블 게임판</title>
-<meta name="claude:search" content="방송 화면 구석에 작게 띄우는 정사각형 술 테마 주사위 보드게임판입니다. 혼자 주사위를 굴려 24칸을 돌며 별청한잔, 물한잔, 랜덤게임 룰렛, 팔벌려뛰기 미션을 진행합니다. 파스텔톤 칸에 귀여운 잔, 물방울, 룰렛 그림이 들어간 보드게임 판처럼 보입니다.">
+<meta name="claude:search" content="방송 화면 가장자리를 둘러싸는 투명 배경의 술 테마 주사위 보드게임판입니다. 혼자 주사위를 굴려 24칸을 돌며 별청한잔, 물한잔, 랜덤게임 룰렛, 팔벌려뛰기 미션을 진행합니다. 파스텔톤 칸에 귀여운 잔, 물방울, 룰렛 그림이 들어간 보드게임 판처럼 보입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#fbe9f1;--ink:#5b4660;--tile:#fffdf8;--pink:#ffb3c6;--hot:#ff6f91}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{height:100%;margin:0;background:var(--bg)}
-body{color:var(--ink);font:16px/1.3 "Jua",system-ui,sans-serif;display:grid;place-items:center;overflow:hidden}
-.board{position:relative;width:min(100vw,100vh);aspect-ratio:1;container-type:size;display:grid;grid-template:repeat(7,minmax(0,1fr))/repeat(7,minmax(0,1fr));gap:.8cqmin;padding:1.2cqmin;background:var(--bg)}
+html,body{height:100%;margin:0;background:transparent}
+body.pc{background:var(--bg)}body.green{background:#00b140}
+body{color:var(--ink);font:16px/1.3 "Jua",system-ui,sans-serif;display:grid;justify-items:center;overflow:hidden}
+.board{position:relative;width:min(100vw,calc(100vh*9/19.5));height:100vh;container-type:size;display:grid;grid-template-columns:15% repeat(3,minmax(0,1fr)) 15%;grid-template-rows:8.5% repeat(7,minmax(0,1fr)) 8.5%;gap:1cqmin;padding:1.4cqmin}
+body.pc .board{outline:2px dashed #e7c9d6}
 .t{position:relative;background:var(--tile);border:.7cqmin solid var(--c);border-radius:2.6cqmin;display:flex;flex-direction:column;align-items:center;overflow:hidden;box-shadow:0 .6cqmin 0 color-mix(in srgb,var(--c) 70%,#5b4660)}
 .t.corner{background:color-mix(in srgb,var(--c) 45%,#fff)}
 .t svg{width:62%;flex:1;margin-top:12%;min-height:0}
-.nm{font-size:2.5cqmin;line-height:1;padding:0 .3cqmin 1cqmin;text-align:center;white-space:nowrap}
-.no{position:absolute;top:0;left:0;background:var(--c);border-radius:0 0 1.6cqmin 0;padding:.3cqmin 1cqmin .3cqmin .8cqmin;font-size:2.3cqmin}
+.nm{font-size:3.3cqmin;line-height:1;padding:0 .3cqmin 1cqmin;text-align:center;white-space:nowrap}
+.no{position:absolute;top:0;left:0;background:var(--c);border-radius:0 0 1.6cqmin 0;padding:.3cqmin 1cqmin .3cqmin .8cqmin;font-size:2.9cqmin}
 .t.hit{animation:hit .5s ease}
 @keyframes hit{50%{transform:scale(1.15);z-index:2}}
-.tok{position:absolute;top:.6cqmin;right:.6cqmin;width:4.6cqmin;aspect-ratio:1;border-radius:50%;background:var(--hot);border:.6cqmin solid #fff;box-shadow:0 .4cqmin .8cqmin #5b466055;display:grid;place-items:center;color:#fff;font-size:2.4cqmin;z-index:1}
-.mid{grid-area:2/2/7/7;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5cqmin;margin:1cqmin;background:#fffdf8;border-radius:5cqmin;border:.8cqmin dashed var(--pink)}
-.logo{font-size:7cqmin;color:var(--hot);line-height:1}
-.stat{font-size:4cqmin}
+.tok{position:absolute;top:.6cqmin;right:.6cqmin;width:6cqmin;aspect-ratio:1;border-radius:50%;background:var(--hot);border:.6cqmin solid #fff;box-shadow:0 .4cqmin .8cqmin #5b466055;display:grid;place-items:center;color:#fff;font-size:3.2cqmin;z-index:1}
+.mid{grid-area:2/2/9/5;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:1.5cqmin}
+.hud{display:flex;align-items:center;gap:3cqmin;background:#fffdf8;border:.8cqmin solid var(--pink);border-radius:99px;padding:1.2cqmin 1.4cqmin 1.2cqmin 4cqmin;box-shadow:0 1cqmin 2cqmin #5b466033}
+.logo{display:none}
+.stat{font-size:5cqmin;white-space:nowrap}
 .stat b{color:var(--hot);font-weight:400}
-.dice{width:18cqmin;aspect-ratio:1;background:#fff;border-radius:22%;padding:11%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);box-shadow:0 1cqmin 0 #e7c9d6;border:.6cqmin solid #f3d3e0;cursor:pointer}
-.dice i{border-radius:50%;margin:12%}
+.dice{width:13cqmin;height:13cqmin;flex:none;aspect-ratio:1;background:#fff;border-radius:22%;padding:1.4cqmin;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);box-shadow:0 1cqmin 0 #e7c9d6;border:.6cqmin solid #f3d3e0;cursor:pointer}
+.dice i{border-radius:50%;margin:.45cqmin}
 .dice i.on{background:var(--ink)}
 .dice.one i.on{background:var(--hot)}
 .dice.roll{animation:shake .12s linear infinite}
 @keyframes shake{50%{transform:rotate(14deg) scale(1.08)}}
-.hint{font-size:3cqmin;opacity:.6}
-.reset{position:absolute;right:2cqmin;bottom:2cqmin;font:inherit;font-size:2.8cqmin;border:0;border-radius:99px;background:#f6e3ef;color:var(--ink);padding:1cqmin 2.4cqmin;cursor:pointer;min-height:0}
-.card{position:absolute;inset:0;background:#fffdf8;border-radius:4.4cqmin;border:.9cqmin solid var(--c);display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:2.5cqmin;text-align:center;z-index:3}
+.hint{font-size:3.4cqmin;margin-top:2cqmin;background:#fffdf8cc;border-radius:99px;padding:.6cqmin 3cqmin}body:not(.pc) .hint{display:none}
+.reset{position:absolute;right:1cqmin;bottom:1cqmin;font:inherit;font-size:2.8cqmin;border:0;border-radius:99px;background:#f6e3ef;color:var(--ink);padding:1cqmin 2.4cqmin;cursor:pointer;min-height:0}
+.card{position:absolute;left:0;right:0;bottom:0;max-height:80%;background:#fffdf8;border-radius:4.4cqmin;border:.9cqmin solid var(--c);display:none;flex-direction:column;align-items:center;gap:2cqmin;padding:3cqmin;text-align:center;z-index:3;box-shadow:0 1.5cqmin 3cqmin #5b466044}
 .card.show{display:flex;animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.7);opacity:0}}
-.card h2{margin:0;font-weight:400;font-size:6cqmin;background:var(--c);border-radius:99px;padding:.6cqmin 4cqmin}
-.msg{font-size:5cqmin;line-height:1.25;word-break:keep-all;display:grid;place-items:center;flex:1;width:100%}
-.ok{font:inherit;font-size:4.2cqmin;border:0;border-radius:99px;background:var(--pink);color:var(--ink);padding:1.4cqmin 8cqmin;cursor:pointer}
-.wheelbox{position:relative;width:34cqmin;aspect-ratio:1;margin:1cqmin auto}
+.card h2{margin:0;font-weight:400;font-size:7cqmin;background:var(--c);border-radius:99px;padding:.6cqmin 4cqmin}
+.msg{font-size:6.2cqmin;line-height:1.25;word-break:keep-all;display:grid;place-items:center;width:100%}
+.ok{font:inherit;font-size:5cqmin;border:0;border-radius:99px;background:var(--pink);color:var(--ink);padding:1.4cqmin 8cqmin;cursor:pointer}
+.wheelbox{position:relative;width:50cqmin;aspect-ratio:1;margin:1cqmin auto}
 .wheel{position:absolute;inset:0;border-radius:50%;border:.8cqmin solid #fff;box-shadow:0 0 0 .6cqmin var(--ink);transition:transform 4s cubic-bezier(.12,.8,.2,1)}
-.wheel span{position:absolute;left:50%;top:50%;width:50%;height:4cqmin;margin-top:-2cqmin;transform-origin:0 50%;text-align:right;padding-right:1.4cqmin;font-size:2.7cqmin;line-height:4cqmin;white-space:nowrap}
+.wheel span{position:absolute;left:50%;top:50%;width:50%;height:5cqmin;margin-top:-2.5cqmin;transform-origin:0 50%;text-align:right;padding-right:2cqmin;font-size:3.8cqmin;line-height:5cqmin;white-space:nowrap}
 .wheelbox::after{content:"";position:absolute;left:50%;top:-1.6cqmin;margin-left:-2cqmin;border:2cqmin solid transparent;border-top:3.6cqmin solid var(--ink)}
 .wheelbox::before{content:"";position:absolute;left:50%;top:50%;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#fff;border:.7cqmin solid var(--ink);z-index:1}
-.res{font-size:6cqmin;color:var(--hot);min-height:1.2em}
-.toast{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:var(--pink);font-size:4.4cqmin;padding:1.4cqmin 3.4cqmin;border-radius:99px;white-space:nowrap;display:none;z-index:5}
+.res{font-size:8cqmin;color:var(--hot);min-height:1.2em}
+.toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--pink);font-size:5.4cqmin;padding:1.6cqmin 4cqmin;border-radius:99px;white-space:nowrap;display:none;z-index:5}
 .toast.show{display:block;animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
-.net{position:absolute;left:2cqmin;bottom:2cqmin;font-size:2.6cqmin;opacity:.7}
-.net i{display:inline-block;width:1.8cqmin;height:1.8cqmin;border-radius:50%;background:#ccc;margin-right:.8cqmin}
-.net.on i{background:#3fbf8f}
+.net{position:absolute;left:1cqmin;bottom:1cqmin;font-size:3cqmin;opacity:.75;background:#fffdf8cc;border-radius:99px;padding:.4cqmin 2cqmin}
+.net i{display:inline-block;width:2.2cqmin;height:2.2cqmin;border-radius:50%;background:#ccc;margin-right:.8cqmin}
+.net.on i{background:#3fbf8f}body:not(.pc) .net.on{display:none}
 .setup{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:14px;padding:20px;max-width:560px;margin:auto;z-index:10}
 .setup h1{margin:0;font-weight:400;font-size:34px;color:var(--hot)}
 .setup p{margin:0;font-size:17px}
@@ -66,8 +69,8 @@ button:focus-visible{outline:3px solid #8fd9c0;outline-offset:2px}
 <div class="board" id="board">
   <div class="mid" id="mid">
     <div class="logo">주류마블</div>
-    <div class="stat" id="stat">오늘 <b>0잔</b> · 1바퀴째</div>
-    <button class="dice" id="dice" aria-label="주사위 굴리기"></button>
+    <div class="hud"><div class="stat" id="stat">오늘 <b>0잔</b> · 1바퀴째</div>
+    <button class="dice" id="dice" aria-label="주사위 굴리기"></button></div>
     <div class="hint">주사위를 눌러요</div>
     <button class="reset" id="reset">새 게임</button>
     <div class="card" id="card">
@@ -122,12 +125,12 @@ function connect(){
 }
 const fresh=()=>({pos:0,cups:0,lap:1,die:1});
 function save(){try{localStorage.setItem('jumarble-mini'+ROOM,JSON.stringify(S))}catch(e){}}
-function cell(i){if(i<=6)return[7,7-i];if(i<=12)return[7-(i-6),1];if(i<=18)return[1,1+(i-12)];return[1+(i-18),7]}
+function cell(i){if(i<=4)return[9,5-i];if(i<=12)return[9-(i-4),1];if(i<=16)return[1,1+(i-12)];return[1+(i-16),5]}
 function drawBoard(){
   const b=$('board');
   TILES.forEach((t,i)=>{
     const d=document.createElement('div'),[r,c]=cell(i);
-    d.className='t'+(i%6===0?' corner':'');d.id='t'+i;d.style.gridArea=r+'/'+c;d.style.setProperty('--c',t.c);
+    d.className='t'+([0,4,12,16].includes(i)?' corner':'');d.id='t'+i;d.style.gridArea=r+'/'+c;d.style.setProperty('--c',t.c);
     d.innerHTML=(i?'<span class="no">'+i+'</span>':'')+(ICON[t.ic]||'')+'<div class="nm">'+t.n+'</div>';
     b.insertBefore(d,$('mid'));
   });
@@ -199,6 +202,7 @@ function start(d){
   S=v&&typeof v.pos==='number'?v:fresh();
   drawBoard();
   if(ROOM&&!REMOTE){$('reset').hidden=true;$('cOk').hidden=true;document.querySelector('.hint').textContent='리모컨으로 주사위를 굴려요'}
+  if(REMOTE||!ROOM)document.body.classList.add('pc');if(Q.get('bg')==='green')document.body.classList.add('green');
   if(REMOTE)document.querySelector('.hint').textContent='주사위를 누르면 방송 화면도 같이 움직여요';
   render();
   if(ROOM)connect();else setup();
