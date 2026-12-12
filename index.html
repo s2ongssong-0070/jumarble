@@ -105,7 +105,7 @@ const PATTERN=[
  {n:'술깨자',ic:'jump',c:'#d5c2f7',m:'술 깨자! 팔벌려뛰기 10회'}
 ];
 const TILES=[{n:'출발',ic:'flag',c:'#ffb3c6',m:'한 바퀴 완주! 건배 한 번'}].concat([...Array(23)].map((_,i)=>PATTERN[i%4]));
-const SONG={n:'신청곡|KPOP',ic:'note',c:'#ffc2e0',m:'채팅에서 KPOP 신청곡 받아서 부르기'},SIG={n:'선택시그',ic:'star',c:'#ffe99a',m:'시청자가 골라준 시그 하기'};
+const SONG={n:'신청곡|KPOP',ic:'note',c:'#ffc2e0',m:'채팅에서 KPOP 신청곡 받아서 틀어주기'},SIG={n:'선택시그',ic:'star',c:'#ffe99a',m:'시청자가 골라준 시그 하기'};
 TILES[6]=SONG;TILES[12]=SIG;TILES[22]=SIG;
 // [이름, 잔 수, 확률(%)] - 확률 합계 100
 // [이름, 잔 수, 실제 확률(%), 룰렛 그림 크기(%)]
