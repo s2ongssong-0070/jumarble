@@ -14,8 +14,8 @@
 html,body{height:100%;margin:0;background:transparent}
 body.pc{background:var(--bg)}body.green{background:#00b140}
 body{color:var(--ink);font:16px/1.3 "Jua",system-ui,sans-serif;display:grid;justify-items:center;overflow:hidden}
-.board{position:relative;width:min(100vw,calc(100vh*9/19.5));height:100vh;container-type:size;display:grid;grid-template-columns:15% repeat(3,minmax(0,1fr)) 15%;grid-template-rows:8.5% repeat(7,minmax(0,1fr)) 8.5%;gap:1cqmin;padding:1.4cqmin}
-body.pc .board{outline:2px dashed #e7c9d6}
+.board{position:relative;width:100vw;height:100vh;container-type:size;display:grid;grid-template-columns:15% repeat(3,minmax(0,1fr)) 15%;grid-template-rows:8.5% repeat(7,minmax(0,1fr)) 8.5%;gap:1cqmin;padding:1.4cqmin}
+body.pc .board{outline:2px dashed #e7c9d6;width:min(100vw,calc(100vh*9/16))}
 .t{position:relative;background:var(--tile);border:.7cqmin solid var(--c);border-radius:2.6cqmin;display:flex;flex-direction:column;align-items:center;overflow:hidden;box-shadow:0 .6cqmin 0 color-mix(in srgb,var(--c) 70%,#5b4660)}
 .t.corner{background:color-mix(in srgb,var(--c) 45%,#fff)}
 .t svg{width:62%;flex:1;margin-top:12%;min-height:0}
