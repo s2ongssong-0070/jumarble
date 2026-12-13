@@ -65,6 +65,12 @@ body.pc.paused .startBtn{display:block}
 .wheelbox::after{content:"";position:absolute;left:50%;top:-1.6cqmin;margin-left:-2cqmin;border:2cqmin solid transparent;border-top:3.6cqmin solid var(--ink)}
 .wheelbox::before{content:"";position:absolute;left:50%;top:50%;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#fff;border:.7cqmin solid var(--ink);z-index:1}
 .kdice{width:30cqmin;height:30cqmin;margin:2cqmin auto 4cqmin;background:#fff;border-radius:22%;padding:3cqmin;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);border:1cqmin solid #f3d3e0;box-shadow:0 2cqmin 0 #e7c9d6,0 3cqmin 5cqmin #5b466033}
+.sdice{display:none;flex:none;width:13cqmin;height:13cqmin;border-radius:22%;border:.8cqmin solid #ffc93c;background:linear-gradient(#fff6d6,#ffe39a);font:inherit;font-size:3.2cqmin;padding:0;color:#8a5a00;cursor:pointer;box-shadow:0 1cqmin 0 #e0b040;line-height:1.05}
+body.pc .sdice{display:block}
+.spick{position:absolute;bottom:100%;right:0;margin-bottom:2cqmin;background:#fffdf8;border:.6cqmin solid #ffc93c;border-radius:4cqmin;padding:2cqmin;display:grid;gap:1.4cqmin;grid-template-columns:repeat(6,1fr);box-shadow:0 2cqmin 4cqmin #5b466033;z-index:6}
+.spick p{grid-column:1/-1;margin:0 0 .6cqmin;font-size:3.6cqmin;text-align:center}
+.spick button{font:inherit;font-size:5.4cqmin;min-width:9cqmin;min-height:44px;border:0;border-radius:2.4cqmin;background:#ffe39a;color:#5b4660;cursor:pointer}
+.hud{position:relative}
 .two{display:flex;gap:5cqmin;justify-content:center}.kdice.k2{width:24cqmin;height:24cqmin;margin:2cqmin 0 4cqmin}
 .kdice i{border-radius:50%;margin:1cqmin}.kdice i.on{background:#b0306a}
 .kdice.roll{animation:shake .12s linear infinite}
@@ -90,7 +96,7 @@ button:focus-visible{outline:3px solid #8fd9c0;outline-offset:2px}
   <div class="mid" id="mid">
     <div class="logo">주류마블</div>
     <div class="hud"><div class="stat" id="stat">오늘 <b>0잔</b> · 1바퀴째</div>
-    <button class="dice" id="dice" aria-label="주사위 굴리기"></button></div>
+    <button class="dice" id="dice" aria-label="주사위 굴리기"></button><button class="sdice" id="sdice" aria-label="슈퍼주사위">슈퍼<br>주사위</button><div class="spick" id="spick" hidden><p>나올 숫자를 골라요</p></div></div>
     <div class="hint">주사위를 눌러요</div>
     <button class="pbtn" id="pauseBtn">일시정지</button>
     <button class="reset" id="reset">새 게임</button>
@@ -220,11 +226,11 @@ function apply(ev){
   else if(ev.t==='pause'||ev.t==='resume'){S.paused=ev.t==='pause';showPause();if(REMOTE)send('state',S,true)}
   else if(ev.t==='reset'){S.paused=false;pendingLap=false;S=fresh();busy=false;spinning=false;$('card').classList.remove('show');render();toast('새 게임 시작!')}
 }
-function roll(){
+function roll(fixed){
   if(!REMOTE&&ROOM)return;if(S.paused)return;
   if($('card').classList.contains('show')){if(!spinning)doCmd({t:'close'});return}
   if(busy)return;
-  doCmd({t:'roll',v:1+Math.floor(Math.random()*6),k:pickK(),o:1+Math.floor(Math.random()*6),a:1+Math.floor(Math.random()*6),b:1+Math.floor(Math.random()*6)});
+  doCmd({t:'roll',v:fixed>=1&&fixed<=6?fixed:1+Math.floor(Math.random()*6),k:pickK(),o:1+Math.floor(Math.random()*6),a:1+Math.floor(Math.random()*6),b:1+Math.floor(Math.random()*6)});
 }
 let nextK=0,nextO=1,nextAB=[1,2],pendingLap=false;
 async function animRoll(v,k){
@@ -282,7 +288,10 @@ function spin(t){
   requestAnimationFrame(()=>requestAnimationFrame(()=>{$('wheel').style.transform='rotate('+rot+'deg)';watchWheel()}));
   setTimeout(()=>{const [name,c]=ROUL[k];S.cups+=c;name==='꽝'?FX.miss():name.includes('원샷')?FX.oneshot():FX.win(c);$('res').textContent=name==='꽝'?'꽝! 통과':name+'!';spinning=false;$('cOk').style.visibility='';render()},reduce?50:4100);
 }
-$('dice').addEventListener('click',roll);
+$('dice').addEventListener('click',()=>roll());
+$('sdice').addEventListener('click',()=>{if(busy||S.paused){toast('카드를 닫고 눌러주세요');return}$('spick').hidden=!$('spick').hidden});
+$('spick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('spick').hidden=true;roll(+b.dataset.v)});
+let sp='';for(let i=1;i<=6;i++)sp+='<button data-v="'+i+'">'+i+'</button>';$('spick').insertAdjacentHTML('beforeend',sp);
 $('pauseBtn').addEventListener('click',()=>{if(busy){toast('카드를 닫고 눌러주세요');return}if(!S.paused)doCmd({t:'pause'})});
 $('startBtn').addEventListener('click',()=>{if(S.paused)doCmd({t:'resume'})});
 const sndLabel=()=>{$('sndBtn').textContent=SND.on?'소리 켜짐':'소리 꺼짐'};sndLabel();
