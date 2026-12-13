@@ -64,6 +64,9 @@ body.pc.paused .startBtn{display:block}
 .wheel span{position:absolute;left:50%;top:50%;width:50%;height:5cqmin;margin-top:-2.5cqmin;transform-origin:0 50%;text-align:right;padding-right:2cqmin;font-size:3.8cqmin;line-height:5cqmin;white-space:nowrap}
 .wheelbox::after{content:"";position:absolute;left:50%;top:-1.6cqmin;margin-left:-2cqmin;border:2cqmin solid transparent;border-top:3.6cqmin solid var(--ink)}
 .wheelbox::before{content:"";position:absolute;left:50%;top:50%;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#fff;border:.7cqmin solid var(--ink);z-index:1}
+.kdice{width:30cqmin;height:30cqmin;margin:2cqmin auto 4cqmin;background:#fff;border-radius:22%;padding:3cqmin;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);border:1cqmin solid #f3d3e0;box-shadow:0 2cqmin 0 #e7c9d6,0 3cqmin 5cqmin #5b466033}
+.kdice i{border-radius:50%;margin:1cqmin}.kdice i.on{background:#b0306a}
+.kdice.roll{animation:shake .12s linear infinite}
 .res{font-size:8cqmin;color:var(--hot);min-height:1.2em}
 .toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--pink);font-size:5.4cqmin;padding:1.6cqmin 4cqmin;border-radius:99px;white-space:nowrap;display:none;z-index:5}
 .toast.show{display:block;animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
@@ -120,7 +123,7 @@ const PATTERN=[
 const TILES=[{n:'출발',ic:'flag',c:'#ffb3c6',m:'한 바퀴 완주! 건배 한 번'}].concat([...Array(23)].map((_,i)=>PATTERN[i%4]));
 const SONG={n:'신청곡|KPOP',ic:'note',c:'#ffc2e0',m:'채팅에서 KPOP 신청곡 받아서 틀어주기'},SIG={n:'선택시그',ic:'star',c:'#ffe99a',m:'시청자가 골라준 시그 하기'};
 TILES[6]=SONG;TILES[12]=SIG;TILES[22]=SIG;
-TILES[14]={n:'복분자한잔',ic:'berry',c:'#e9b6d3',m:'복분자 한 잔! 짠',cup:1};TILES[8]=TILES[14];TILES[18]=TILES[14];
+TILES[14]={n:'복분자',pre:'홀짝',title:'홀짝복분자',k:'oddeven',ic:'berry',c:'#e9b6d3'};TILES[8]=TILES[14];TILES[18]=TILES[14];
 // [이름, 잔 수, 확률(%)] - 확률 합계 100
 // [이름, 잔 수, 실제 확률(%), 룰렛 그림 크기(%)]
 const ROUL=[['별청1잔',1,30,22],['별청2잔',2,5,9],['별청3잔',3,4,8],['별청4잔',4,3,7],['별청5잔',5,2,6.5],['별청6잔',6,1,6],['별청7잔',7,1,5.5],['별청원샷',1,0.5,5],['꽝',0,53.5,31]];
@@ -160,7 +163,7 @@ function drawBoard(){
   TILES.forEach((t,i)=>{
     const d=document.createElement('div'),[r,c]=cell(i);
     d.className='t'+([0,4,12,16].includes(i)?' corner':'');d.id='t'+i;d.style.gridArea=r+'/'+c;d.style.setProperty('--c',t.c);
-    d.innerHTML=(i?'<span class="no">'+i+'</span>':'')+(ICON[t.ic]||'')+'<div class="nm">'+t.n.split('|').join('<br><small>')+(t.n.includes('|')?'</small>':'')+'</div>';
+    d.innerHTML=(i?'<span class="no">'+i+'</span>':'')+(ICON[t.ic]||'')+'<div class="nm">'+(t.pre?'<small>'+t.pre+'</small><br>':'')+t.n.split('|').join('<br><small>')+(t.n.includes('|')?'</small>':'')+'</div>';
     b.insertBefore(d,$('mid'));
   });
 }
@@ -178,7 +181,7 @@ function render(){showPause();if(REMOTE&&!busy)send('state',S,true);
 }
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),1800)}
 function showCard(t,msg){
-  const c=$('card');c.style.setProperty('--c',t.c);$('cTitle').textContent=t.n.includes('|')?t.n.replace('|','(')+')':t.n;$('cMsg').textContent=msg;c.classList.add('show');
+  const c=$('card');c.style.setProperty('--c',t.c);$('cTitle').textContent=t.title?t.title:t.n.includes('|')?t.n.replace('|','(')+')':t.n;$('cMsg').textContent=msg;c.classList.add('show');
 }
 function closeCard(force){if(spinning&&!force)return;spinning=false;$('card').classList.remove('show');busy=false;if(REMOTE)send('state',S,true)}
 
@@ -211,7 +214,7 @@ function watchWheel(){const w=$('wheel');if(!w)return;let last=null,acc=0;const 
     last=ang}requestAnimationFrame(run)};requestAnimationFrame(run)}
 function doCmd(ev){ev.from=ME;send('cmd',ev);apply(ev)}
 function apply(ev){
-  if(ev.t==='roll'){const v=+ev.v,k=+ev.k;if(v>=1&&v<=6&&k>=0&&k<ROUL.length)animRoll(v,k)}
+  if(ev.t==='roll'){const v=+ev.v,k=+ev.k,o=+ev.o||1;if(v>=1&&v<=6&&k>=0&&k<ROUL.length&&o>=1&&o<=6){nextO=o;animRoll(v,k)}}
   else if(ev.t==='close')closeCard(true);
   else if(ev.t==='pause'||ev.t==='resume'){S.paused=ev.t==='pause';showPause();if(REMOTE)send('state',S,true)}
   else if(ev.t==='reset'){S.paused=false;S=fresh();busy=false;spinning=false;$('card').classList.remove('show');render();toast('새 게임 시작!')}
@@ -220,9 +223,9 @@ function roll(){
   if(!REMOTE&&ROOM)return;if(S.paused)return;
   if($('card').classList.contains('show')){if(!spinning)doCmd({t:'close'});return}
   if(busy)return;
-  doCmd({t:'roll',v:1+Math.floor(Math.random()*6),k:pickK()});
+  doCmd({t:'roll',v:1+Math.floor(Math.random()*6),k:pickK(),o:1+Math.floor(Math.random()*6)});
 }
-let nextK=0;
+let nextK=0,nextO=1;
 async function animRoll(v,k){
   if($('card').classList.contains('show'))closeCard(true);else if(busy)return;
   busy=true;nextK=k;
@@ -239,8 +242,21 @@ async function animRoll(v,k){
 function land(){
   const t=TILES[S.pos];
   if(t.k==='random'){spin(t);return}
+  if(t.k==='oddeven'){oddEven(t);return}
   if(t.cup)S.cups+=t.cup;FX.card();
   showCard(t,t.m);render();
+}
+function oddEven(t){
+  const o=nextO,P={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+  showCard(t,'');spinning=true;$('cOk').style.visibility='hidden';
+  $('cMsg').innerHTML='<div><div class="kdice" id="kd"></div><div class="res" id="res">홀이면 마시고, 짝이면 통과!</div></div>';
+  const face=v=>{$('kd').innerHTML=[...Array(9)].map((_,i)=>'<i class="'+(P[v].includes(i)?'on':'')+'"></i>').join('')};
+  let n=0;face(1+Math.floor(Math.random()*6));$('kd').classList.add('roll');
+  const go=()=>{if(n++<(reduce?0:16)){face(1+Math.floor(Math.random()*6));FX.tick();setTimeout(go,60+n*8)}
+    else{face(o);$('kd').classList.remove('roll');FX.diceStop();const odd=o%2===1;
+      if(odd){S.cups+=1;FX.win(1)}else FX.miss();
+      $('res').textContent=odd?o+' 홀! 복분자 한 잔':o+' 짝! 통과';spinning=false;$('cOk').style.visibility='';render()}};
+  setTimeout(go,300);render();
 }
 function spin(t){
   const k=nextK;
