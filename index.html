@@ -235,7 +235,7 @@ async function animRoll(v,k){
   S.die=v;drawDie(v);d.classList.remove('roll');FX.diceStop();
   await wait(250);
   for(let i=0;i<v;i++){
-    S.pos=(S.pos+1)%24;if(S.pos===0){S.lap++;pendingLap=true;toast('한 바퀴 완주!');FX.lap()}else FX.step(i);
+    S.pos=(S.pos+1)%24;if(S.pos===0){S.lap++;toast('한 바퀴 완주!');FX.lap()}else FX.step(i);
     render();const t=$('t'+S.pos);t.classList.remove('hit');void t.offsetWidth;t.classList.add('hit');await wait(230);
   }
   land();
@@ -244,12 +244,12 @@ function land(){
   const t=TILES[S.pos];
   if(t.k==='random'){spin(t);return}
   if(t.k==='oddeven'){oddEven(t);return}
-  if(S.pos===0&&pendingLap){pendingLap=false;doubles();return}
+  if(S.pos===0){doubles();return}
   if(t.cup)S.cups+=t.cup;FX.card();
   showCard(t,t.m);render();
 }
 function doubles(){
-  const [a,b]=nextAB,P={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]},t={n:'한 바퀴 완주!',c:'#ffd36e'};
+  const [a,b]=nextAB,P={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]},t={n:'출발점 딱 도착!',c:'#ffd36e'};
   showCard(t,'');spinning=true;$('cOk').style.visibility='hidden';
   $('cMsg').innerHTML='<div><div class="two"><div class="kdice k2" id="d1"></div><div class="kdice k2" id="d2"></div></div><div class="res" id="res">같은 숫자가 나오면 한 병 원샷!</div></div>';
   const face=(id,v)=>{$(id).innerHTML=[...Array(9)].map((_,i)=>'<i class="'+(P[v].includes(i)?'on':'')+'"></i>').join('')};
