@@ -65,6 +65,7 @@ body.pc.paused .startBtn{display:block}
 .wheelbox::after{content:"";position:absolute;left:50%;top:-1.6cqmin;margin-left:-2cqmin;border:2cqmin solid transparent;border-top:3.6cqmin solid var(--ink)}
 .wheelbox::before{content:"";position:absolute;left:50%;top:50%;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#fff;border:.7cqmin solid var(--ink);z-index:1}
 .kdice{width:30cqmin;height:30cqmin;margin:2cqmin auto 4cqmin;background:#fff;border-radius:22%;padding:3cqmin;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);border:1cqmin solid #f3d3e0;box-shadow:0 2cqmin 0 #e7c9d6,0 3cqmin 5cqmin #5b466033}
+.two{display:flex;gap:5cqmin;justify-content:center}.kdice.k2{width:24cqmin;height:24cqmin;margin:2cqmin 0 4cqmin}
 .kdice i{border-radius:50%;margin:1cqmin}.kdice i.on{background:#b0306a}
 .kdice.roll{animation:shake .12s linear infinite}
 .res{font-size:8cqmin;color:var(--hot);min-height:1.2em}
@@ -214,18 +215,18 @@ function watchWheel(){const w=$('wheel');if(!w)return;let last=null,acc=0;const 
     last=ang}requestAnimationFrame(run)};requestAnimationFrame(run)}
 function doCmd(ev){ev.from=ME;send('cmd',ev);apply(ev)}
 function apply(ev){
-  if(ev.t==='roll'){const v=+ev.v,k=+ev.k,o=+ev.o||1;if(v>=1&&v<=6&&k>=0&&k<ROUL.length&&o>=1&&o<=6){nextO=o;animRoll(v,k)}}
-  else if(ev.t==='close')closeCard(true);
+  if(ev.t==='roll'){const v=+ev.v,k=+ev.k,o=+ev.o||1,a=+ev.a||1,b=+ev.b||2;if(v>=1&&v<=6&&k>=0&&k<ROUL.length&&o>=1&&o<=6&&a>=1&&a<=6&&b>=1&&b<=6){nextO=o;nextAB=[a,b];animRoll(v,k)}}
+  else if(ev.t==='close'){if(pendingLap&&!spinning){pendingLap=false;doubles()}else closeCard(true)}
   else if(ev.t==='pause'||ev.t==='resume'){S.paused=ev.t==='pause';showPause();if(REMOTE)send('state',S,true)}
-  else if(ev.t==='reset'){S.paused=false;S=fresh();busy=false;spinning=false;$('card').classList.remove('show');render();toast('새 게임 시작!')}
+  else if(ev.t==='reset'){S.paused=false;pendingLap=false;S=fresh();busy=false;spinning=false;$('card').classList.remove('show');render();toast('새 게임 시작!')}
 }
 function roll(){
   if(!REMOTE&&ROOM)return;if(S.paused)return;
   if($('card').classList.contains('show')){if(!spinning)doCmd({t:'close'});return}
   if(busy)return;
-  doCmd({t:'roll',v:1+Math.floor(Math.random()*6),k:pickK(),o:1+Math.floor(Math.random()*6)});
+  doCmd({t:'roll',v:1+Math.floor(Math.random()*6),k:pickK(),o:1+Math.floor(Math.random()*6),a:1+Math.floor(Math.random()*6),b:1+Math.floor(Math.random()*6)});
 }
-let nextK=0,nextO=1;
+let nextK=0,nextO=1,nextAB=[1,2],pendingLap=false;
 async function animRoll(v,k){
   if($('card').classList.contains('show'))closeCard(true);else if(busy)return;
   busy=true;nextK=k;
@@ -234,7 +235,7 @@ async function animRoll(v,k){
   S.die=v;drawDie(v);d.classList.remove('roll');FX.diceStop();
   await wait(250);
   for(let i=0;i<v;i++){
-    S.pos=(S.pos+1)%24;if(S.pos===0){S.lap++;toast('한 바퀴 완주!');FX.lap()}else FX.step(i);
+    S.pos=(S.pos+1)%24;if(S.pos===0){S.lap++;pendingLap=true;toast('한 바퀴 완주!');FX.lap()}else FX.step(i);
     render();const t=$('t'+S.pos);t.classList.remove('hit');void t.offsetWidth;t.classList.add('hit');await wait(230);
   }
   land();
@@ -243,8 +244,22 @@ function land(){
   const t=TILES[S.pos];
   if(t.k==='random'){spin(t);return}
   if(t.k==='oddeven'){oddEven(t);return}
+  if(S.pos===0&&pendingLap){pendingLap=false;doubles();return}
   if(t.cup)S.cups+=t.cup;FX.card();
   showCard(t,t.m);render();
+}
+function doubles(){
+  const [a,b]=nextAB,P={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]},t={n:'한 바퀴 완주!',c:'#ffd36e'};
+  showCard(t,'');spinning=true;$('cOk').style.visibility='hidden';
+  $('cMsg').innerHTML='<div><div class="two"><div class="kdice k2" id="d1"></div><div class="kdice k2" id="d2"></div></div><div class="res" id="res">같은 숫자가 나오면 한 병 원샷!</div></div>';
+  const face=(id,v)=>{$(id).innerHTML=[...Array(9)].map((_,i)=>'<i class="'+(P[v].includes(i)?'on':'')+'"></i>').join('')};
+  let n=0;$('d1').classList.add('roll');$('d2').classList.add('roll');
+  const go=()=>{if(n++<(reduce?0:18)){face('d1',1+Math.floor(Math.random()*6));face('d2',1+Math.floor(Math.random()*6));FX.tick();setTimeout(go,60+n*8)}
+    else{face('d1',a);face('d2',b);$('d1').classList.remove('roll');$('d2').classList.remove('roll');FX.diceStop();
+      if(a===b){S.cups+=7;FX.oneshot();$('res').textContent=a+' · '+b+' 한 병 원샷!'}
+      else{FX.miss();$('res').textContent=a+' · '+b+' 통과!'}
+      spinning=false;$('cOk').style.visibility='';render()}};
+  face('d1',1);face('d2',2);setTimeout(go,300);render();
 }
 function oddEven(t){
   const o=nextO,P={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
