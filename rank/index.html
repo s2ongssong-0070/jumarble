@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>후원 순위 TOP 10</title>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#5b4660;--pink:#ffb3c6;--hot:#ff6f91;--paper:#fffdf8;--u:min(1vw,.5625vh)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:"Jua",system-ui,sans-serif;color:var(--ink)}
+body.preview{background:#2b2333 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 160'%3E%3Ccircle cx='45' cy='52' r='20' fill='%23443a50'/%3E%3Cpath d='M10 160 C12 100 78 100 80 160Z' fill='%23443a50'/%3E%3C/svg%3E") center/cover no-repeat}
+body.green{background:#00b140}
+
+/* ── 방송 화면 표 ── */
+.box{position:fixed;--s:1;width:calc(46*var(--u)*var(--s));font-size:calc(3.6*var(--u)*var(--s));
+  background:color-mix(in srgb,var(--paper) 92%,transparent);border:calc(.8*var(--u)*var(--s)) solid var(--pink);border-radius:1.4em;
+  padding:.55em .55em .6em;box-shadow:0 .35em 0 #e7c9d6,0 .6em 1.2em #5b466040;transition:opacity .4s,transform .4s;transform-origin:var(--o,0 0)}
+.box.off{opacity:0;transform:scale(.6)}
+.box.p-tl{left:3vw;top:3vh;--o:0 0}.box.p-tr{right:3vw;top:3vh;--o:100% 0}
+.box.p-tc{left:50%;top:3vh;margin-left:calc(-23*var(--u)*var(--s));--o:50% 0}
+.box.p-bl{left:3vw;bottom:3vh;--o:0 100%}.box.p-br{right:3vw;bottom:3vh;--o:100% 100%}
+.box.p-ml{left:3vw;top:50%;transform:translateY(-50%)}.box.p-mr{right:3vw;top:50%;transform:translateY(-50%)}
+.box.p-ml.off,.box.p-mr.off{transform:translateY(-50%) scale(.6)}
+.hd{display:flex;align-items:center;justify-content:center;gap:.3em;font-size:1.25em;line-height:1;background:var(--pink);border-radius:99px;padding:.3em .6em .35em;margin-bottom:.4em;white-space:nowrap;overflow:hidden}
+.hd span{overflow:hidden;text-overflow:ellipsis}
+.list{position:relative;display:flex;flex-direction:column;gap:.22em}
+.row{display:flex;align-items:center;gap:.4em;padding:.18em .4em .18em .2em;border-radius:99px;background:#fff;border:.08em solid #f3d3e0;line-height:1.15;will-change:transform}
+.rk{flex:none;width:1.5em;height:1.5em;border-radius:50%;display:grid;place-items:center;background:#f6e3ef;font-size:.9em}
+.nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.am{flex:none;color:var(--hot);white-space:nowrap}
+.r1{background:linear-gradient(90deg,#fff3c4,#fff);border-color:#ffc93c}
+.r1 .rk{background:linear-gradient(#fff6d6,#ffcf4a);box-shadow:0 0 0 .08em #e0a800 inset;color:#8a5a00;position:relative}
+.r1 .rk::before{content:"👑";position:absolute;top:-.95em;left:50%;transform:translateX(-50%) rotate(-12deg);font-size:.9em}
+.r1 .nm{font-size:1.08em}
+.r2 .rk{background:linear-gradient(#ffffff,#cfd8e3);color:#4d5b6b;box-shadow:0 0 0 .08em #9fb0c2 inset}
+.r3 .rk{background:linear-gradient(#ffe9d6,#e8a46a);color:#7a4313;box-shadow:0 0 0 .08em #c47a3c inset}
+.row.bump{animation:bump 1.4s ease}
+@keyframes bump{0%{background:#ffd0dd;transform:scale(1.06)}25%{transform:scale(1.06)}100%{}}
+.row.top{animation:top 2.4s ease}
+@keyframes top{0%,40%{box-shadow:0 0 0 .15em #ffc93c,0 0 1.4em #ffd36e;transform:scale(1.1)}100%{}}
+.empty{text-align:center;padding:.6em 0 .3em;font-size:.95em;opacity:.8}
+
+/* ── 리모컨 ── */
+html:has(body.remote){overflow:auto;height:auto}body.remote{background:#fbe9f1;overflow:visible;height:auto;font-size:18px}
+.rc{max-width:560px;margin:0 auto;padding:16px 16px 60px;display:flex;flex-direction:column;gap:14px}
+.rc h1{margin:0;font-weight:400;font-size:28px;text-align:center}
+.net{display:flex;align-items:center;gap:8px;justify-content:center;font-size:15px}
+.net i{width:10px;height:10px;border-radius:50%;background:#e45b6d}.net.on i{background:#45d483}
+.card{background:var(--paper);border:3px solid var(--pink);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 5px 0 #e7c9d6}
+.card h2{margin:0;font-weight:400;font-size:20px}
+.f{display:flex;gap:8px;align-items:center}
+.f label{white-space:nowrap;width:64px}
+input,select{font:inherit;font-size:20px;padding:10px 12px;border-radius:12px;border:2px solid #e7c9d6;background:#fff;color:var(--ink);width:100%}
+input:focus,select:focus{outline:3px solid var(--hot);outline-offset:1px}
+.won{white-space:nowrap}
+.qk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+.qk button{font-size:17px;padding:9px 0;border:0;border-radius:12px;background:#f6e3ef}
+.qk button:active,.sm:active{transform:translateY(2px)}
+.big{font-size:26px;padding:16px;border:0;border-radius:18px;background:var(--hot);color:#fff;box-shadow:0 6px 0 #d9547a}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #d9547a}
+.say{text-align:center;min-height:1.4em;font-size:19px;color:#d9547a}
+.sm{font-size:16px;padding:8px 12px;border:2px solid #e7c9d6;border-radius:12px;background:#fff}
+.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.all{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}
+.ar{display:flex;align-items:center;gap:8px;font-size:17px;padding:4px 6px;border-radius:12px;background:#fff}
+.ar.out{opacity:.6}
+.ar b{font-weight:400;width:2.2em;text-align:center}
+.ar .an{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar input{width:7.2em;font-size:16px;padding:5px 8px;text-align:right}
+.ar button{font-size:14px;padding:6px 9px;border:0;border-radius:10px;background:#f6e3ef}
+.ck{display:flex;align-items:center;gap:8px}.ck input{width:24px;height:24px}
+.pv{width:220px;aspect-ratio:9/16;border:0;border-radius:14px;align-self:center;background:#000}
+.small{font-size:14px;text-align:center;line-height:1.5;opacity:.85}
+.danger{border-color:#f3a0b4;color:#c03a5c}
+.danger.sure{background:#ff6f91;color:#fff;border-color:#ff6f91}
+</style>
+</head>
+<body>
+<div class="box p-tl" id="box" aria-live="polite">
+  <div class="hd">💖 <span id="ttl">후원 TOP 10</span></div>
+  <div class="list" id="list"></div>
+</div>
+
+<div class="rc" id="rc" hidden>
+  <h1>💖 후원 순위 리모컨</h1>
+  <div class="net" id="net"><i></i><span id="netT">연결 중…</span></div>
+
+  <form class="card" id="form" autocomplete="off">
+    <h2>후원 적기</h2>
+    <div class="f"><label for="who">아이디</label><input id="who" list="names" maxlength="20" placeholder="후원한 분 아이디" required></div>
+    <div class="f"><label for="amt">금액</label><input id="amt" type="number" inputmode="numeric" min="1" step="1" placeholder="숫자만" required><span class="won">원</span></div>
+    <div class="qk" id="qk">
+      <button type="button" data-v="1000">+1천</button><button type="button" data-v="5000">+5천</button><button type="button" data-v="10000">+1만</button>
+      <button type="button" data-v="30000">+3만</button><button type="button" data-v="50000">+5만</button><button type="button" data-v="100000">+10만</button>
+    </div>
+    <button class="big" type="submit">순위에 올리기</button>
+    <div class="say" id="say"></div>
+    <div class="small">같은 아이디로 또 후원하면 금액이 <b>더해져요</b>.</div>
+    <datalist id="names"></datalist>
+  </form>
+
+  <div class="btns">
+    <button class="sm" id="undo" type="button">↩ 방금 것 되돌리기</button>
+    <button class="sm" id="showBtn" type="button">표 숨기기</button>
+  </div>
+
+  <iframe class="pv" id="pv" title="방송 화면 미리보기"></iframe>
+  <div class="small">위 작은 화면이 방송에 나가는 모습이에요.</div>
+
+  <div class="card">
+    <h2>표 모양</h2>
+    <div class="f"><label for="pos">위치</label><select id="pos">
+      <option value="tl">왼쪽 위</option><option value="tc">가운데 위</option><option value="tr">오른쪽 위</option>
+      <option value="ml">왼쪽 가운데</option><option value="mr">오른쪽 가운데</option>
+      <option value="bl">왼쪽 아래</option><option value="br">오른쪽 아래</option></select></div>
+    <div class="f"><label for="size">크기</label><select id="size">
+      <option value=".75">작게</option><option value=".9">조금 작게</option><option value="1">보통</option><option value="1.2">크게</option><option value="1.45">아주 크게</option></select></div>
+    <div class="f"><label for="title">제목</label><input id="title" maxlength="14" placeholder="후원 TOP 10"></div>
+  </div>
+
+  <div class="card">
+    <h2>전체 후원 목록 <small id="cnt"></small></h2>
+    <div class="small">금액 칸을 고치면 바로 반영돼요. 11등부터는 방송에 안 나와요.</div>
+    <div class="all" id="all"></div>
+    <button class="sm danger" id="clear" type="button">순위 전부 지우기 (새 방송)</button>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const Q=new URLSearchParams(location.search);
+const ROOM=(Q.get('room')||'').replace(/[^a-z0-9]/gi,'').slice(0,24);
+const REMOTE=Q.has('remote'),ME=Math.random().toString(36).slice(2,10);
+const TOPIC='jumarble/'+ROOM+'/rank',KEY='rank-'+ROOM;
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+/* 상태: list=[{n:아이디, a:누적 금액, t:그 금액이 된 시각}] */
+let S={list:[],show:true,pos:'tl',size:1,title:'후원 TOP 10',ts:0};
+function clean(d){
+  if(!d||typeof d!=='object'||!Array.isArray(d.list))return null;
+  const list=d.list.filter(x=>x&&typeof x.n==='string'&&isFinite(x.a)&&x.a>0).slice(0,500)
+    .map(x=>({n:x.n.slice(0,20),a:Math.min(+x.a,1e12),t:+x.t||0}));
+  return{list,show:d.show!==false,pos:/^(tl|tc|tr|ml|mr|bl|br)$/.test(d.pos)?d.pos:'tl',
+    size:Math.min(1.6,Math.max(.6,+d.size||1)),title:typeof d.title==='string'?d.title.slice(0,14):'후원 TOP 10',ts:+d.ts||0,hl:typeof d.hl==='string'?d.hl:''}
+}
+const sorted=l=>[...l].sort((x,y)=>y.a-x.a||x.t-y.t);
+
+/* ── 방송 화면 그리기 (순위 바뀌면 스르륵 움직임) ── */
+let prevTop='',prevAmt={};
+function render(st){
+  const box=$('box');
+  box.className='box p-'+st.pos+(st.show?'':' off');box.style.setProperty('--s',st.size);
+  $('ttl').textContent=st.title||'후원 TOP 10';
+  const top=sorted(st.list).slice(0,10),L=$('list');
+  const old={};[...L.children].forEach(el=>{if(el.dataset.k)old[el.dataset.k]=el.getBoundingClientRect().top});
+  L.innerHTML='';
+  if(!top.length){L.innerHTML='<div class="empty">첫 후원을 기다려요 💕</div>';prevTop='';prevAmt={};return}
+  top.forEach((x,i)=>{
+    const el=document.createElement('div');el.className='row'+(i<3?' r'+(i+1):'');el.dataset.k=x.n.toLowerCase();
+    el.innerHTML='<span class="rk">'+(i+1)+'</span><span class="nm">'+esc(x.n)+'</span><span class="am">'+won(x.a)+'</span>';
+    L.appendChild(el);
+  });
+  [...L.children].forEach((el,i)=>{
+    const k=el.dataset.k,a=top[i].a;
+    if(k in old){const dy=old[k]-el.getBoundingClientRect().top;
+      if(dy){el.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:700,easing:'cubic-bezier(.2,.8,.2,1)'})}}
+    if(prevAmt[k]!==undefined?prevAmt[k]!==a:(prevTop!==''&&!(k in old)))el.classList.add('bump');
+    if(i===0&&prevTop!==''&&prevTop!==k)el.classList.add('top');
+  });
+  prevTop=top[0].n.toLowerCase();prevAmt={};top.forEach(x=>prevAmt[x.n.toLowerCase()]=x.a);
+}
+
+/* ── 연결 ── */
+let client=null,chan=null;
+function net(on,t){if(!REMOTE)return;$('netT').textContent=t;$('net').classList.toggle('on',on)}
+function publish(){
+  const msg=JSON.stringify({...S,from:ME});
+  if(chan)chan.postMessage(msg);
+  if(client&&client.connected)client.publish(TOPIC,msg,{retain:true,qos:1});
+}
+function onMsg(raw){
+  let d;try{d=JSON.parse(raw)}catch(e){return}
+  if(d&&d.hello){if(REMOTE)publish();return}
+  if(!d||d.from===ME)return;const st=clean(d);if(!st)return;
+  if(REMOTE){if(st.ts>S.ts){S=st;save();draw()}}
+  else render(st);
+}
+function connect(){
+  if(Q.has('local')&&'BroadcastChannel' in window){chan=new BroadcastChannel('rank-'+ROOM);chan.onmessage=e=>onMsg(e.data);net(true,'연결됨 (같은 컴퓨터)');if(!REMOTE)chan.postMessage(JSON.stringify({hello:1}))}
+  if(!window.mqtt){if(!chan)net(false,'연결 안 됨 (인터넷 확인)');return}
+  client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'jr_'+ME,clean:true,reconnectPeriod:2000,connectTimeout:8000});
+  client.on('connect',()=>{net(true,'방송 화면과 연결됨');client.subscribe(TOPIC,{qos:1},()=>{if(REMOTE&&S.ts)setTimeout(publish,800)})});
+  client.on('close',()=>net(false,'다시 연결 중…'));
+  client.on('message',(t,m)=>onMsg(m.toString()));
+}
+
+/* ── 리모컨 ── */
+let undo=[];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function change(f,keepUndo){
+  if(!keepUndo){undo.push(JSON.stringify(S));if(undo.length>60)undo.shift()}
+  f();S.ts=Date.now();save();publish();draw();
+}
+function draw(){
+  render(S);
+  const all=sorted(S.list);
+  $('cnt').textContent=all.length?'('+all.length+'명 · 합계 '+won(all.reduce((s,x)=>s+x.a,0))+')':'';
+  $('all').innerHTML=all.length?all.map((x,i)=>'<div class="ar'+(i>=10?' out':'')+'"><b>'+(i+1)+'</b><span class="an">'+esc(x.n)+'</span><input type="number" min="0" step="1" value="'+x.a+'" data-i="'+esc(x.n)+'" aria-label="'+esc(x.n)+' 금액"><button type="button" data-d="'+esc(x.n)+'">지우기</button></div>').join(''):'<div class="small">아직 후원이 없어요.</div>';
+  $('names').innerHTML=all.map(x=>'<option value="'+esc(x.n)+'">').join('');
+  $('showBtn').textContent=S.show?'표 숨기기':'표 보이기';
+  $('pos').value=S.pos;$('size').value=String(S.size);if(document.activeElement!==$('title'))$('title').value=S.title;
+  $('undo').disabled=!undo.length;
+}
+const find=n=>S.list.find(x=>x.n.toLowerCase()===n.toLowerCase());
+
+if(REMOTE&&ROOM){
+  document.body.classList.add('remote');$('box').hidden=true;$('rc').hidden=false;
+  try{const s=clean(JSON.parse(localStorage.getItem(KEY)||'null'));if(s)S=s}catch(e){}
+  $('pv').src=location.origin+location.pathname+'?room='+ROOM+'&preview'+(Q.has('local')?'&local':'');
+  $('qk').addEventListener('click',e=>{const v=+e.target.dataset.v;if(!v)return;$('amt').value=(+$('amt').value||0)+v;$('amt').focus()});
+  let sayT;
+  $('form').addEventListener('submit',e=>{
+    e.preventDefault();
+    const n=$('who').value.trim().replace(/\s+/g,' ').slice(0,20),a=Math.floor(+$('amt').value);
+    if(!n){$('who').focus();return}if(!(a>0)){$('amt').focus();return}
+    let total;
+    change(()=>{const f=find(n);if(f){f.a+=a;f.t=Date.now();total=f.a}else{S.list.push({n,a,t:Date.now()});total=a}S.hl=n});
+    const r=sorted(S.list).findIndex(x=>x.n.toLowerCase()===n.toLowerCase())+1;
+    $('say').textContent=n+' 님 +'+won(a)+' → 합계 '+won(total)+', 지금 '+r+'등!';
+    clearTimeout(sayT);sayT=setTimeout(()=>$('say').textContent='',12000);
+    $('who').value='';$('amt').value='';$('who').focus();
+  });
+  $('undo').addEventListener('click',()=>{const p=undo.pop();if(!p)return;const s=clean(JSON.parse(p));if(s){change(()=>{S=s},true);$('say').textContent='되돌렸어요.'}});
+  $('showBtn').addEventListener('click',()=>change(()=>S.show=!S.show,true));
+  $('pos').addEventListener('change',()=>change(()=>S.pos=$('pos').value,true));
+  $('size').addEventListener('change',()=>change(()=>S.size=+$('size').value,true));
+  $('title').addEventListener('input',()=>change(()=>S.title=$('title').value.trim()||'후원 TOP 10',true));
+  $('all').addEventListener('change',e=>{const n=e.target.dataset.i;if(n==null)return;const v=Math.floor(+e.target.value);
+    change(()=>{if(v>0){const f=find(n);if(f){f.a=v;f.t=Date.now()}}else S.list=S.list.filter(x=>x.n!==n)})});
+  $('all').addEventListener('click',e=>{const n=e.target.dataset.d;if(n==null)return;change(()=>S.list=S.list.filter(x=>x.n!==n));$('say').textContent=n+' 님을 지웠어요. (되돌리기 가능)'});
+  let sure=null;
+  $('clear').addEventListener('click',()=>{const b=$('clear');
+    if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='정말 지울까요? 한 번 더 누르면 지워져요';sure=setTimeout(()=>{b.classList.remove('sure');b.textContent='순위 전부 지우기 (새 방송)'},4000);return}
+    clearTimeout(sure);b.classList.remove('sure');b.textContent='순위 전부 지우기 (새 방송)';
+    change(()=>S.list=[]);$('say').textContent='모두 지웠어요. (되돌리기 가능)'});
+  draw();connect();
+}else if(ROOM){
+  if(Q.has('preview'))document.body.classList.add('preview');if(Q.get('bg')==='green')document.body.classList.add('green');
+  render(S);connect();
+}else{
+  document.body.classList.add('preview');
+  render({...S,list:[['쏭이팬1호',50000],['별청러버',30000],['하트뿅뿅',25000],['주사위장인',10000],['원샷가자',10000],['복분자왕',5000],['물한잔만',3000],['랜덤게임',2000],['팔벌려뛰기',1000],['신청곡요정',1000]].map(([n,a],i)=>({n,a,t:i}))});
+}
+</script>
+</body>
+</html>
