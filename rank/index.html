@@ -15,33 +15,28 @@ body.preview{background:#2b2333 url("data:image/svg+xml,%3Csvg xmlns='http://www
 body.green{background:#00b140}
 
 /* ── 방송 화면 표 ── */
-.box{position:fixed;--s:1;width:calc(46*var(--u)*var(--s));font-size:calc(3.6*var(--u)*var(--s));
-  background:color-mix(in srgb,var(--paper) 92%,transparent);border:calc(.8*var(--u)*var(--s)) solid var(--pink);border-radius:1.4em;
-  padding:.55em .55em .6em;box-shadow:0 .35em 0 #e7c9d6,0 .6em 1.2em #5b466040;transition:opacity .4s,transform .4s;transform-origin:var(--o,0 0)}
+.box{position:fixed;--s:1;width:calc(44*var(--u)*var(--s));font-size:calc(3.6*var(--u)*var(--s));color:#222;
+  background:rgba(255,255,255,.93);border-radius:.8em;padding:.5em .7em .45em;box-shadow:0 .2em .8em rgba(0,0,0,.18);
+  transition:opacity .4s,transform .4s;transform-origin:var(--o,0 0)}
 .box.off{opacity:0;transform:scale(.6)}
 .box.p-tl{left:3vw;top:3vh;--o:0 0}.box.p-tr{right:3vw;top:3vh;--o:100% 0}
 .box.p-tc{left:50%;top:3vh;margin-left:calc(-23*var(--u)*var(--s));--o:50% 0}
 .box.p-bl{left:3vw;bottom:3vh;--o:0 100%}.box.p-br{right:3vw;bottom:3vh;--o:100% 100%}
 .box.p-ml{left:3vw;top:50%;transform:translateY(-50%)}.box.p-mr{right:3vw;top:50%;transform:translateY(-50%)}
 .box.p-ml.off,.box.p-mr.off{transform:translateY(-50%) scale(.6)}
-.hd{display:flex;align-items:center;justify-content:center;gap:.3em;font-size:1.25em;line-height:1;background:var(--pink);border-radius:99px;padding:.3em .6em .35em;margin-bottom:.4em;white-space:nowrap;overflow:hidden}
-.hd span{overflow:hidden;text-overflow:ellipsis}
-.list{position:relative;display:flex;flex-direction:column;gap:.22em}
-.row{display:flex;align-items:center;gap:.4em;padding:.18em .4em .18em .2em;border-radius:99px;background:#fff;border:.08em solid #f3d3e0;line-height:1.15;will-change:transform}
-.rk{flex:none;width:1.5em;height:1.5em;border-radius:50%;display:grid;place-items:center;background:#f6e3ef;font-size:.9em}
+.hd{text-align:center;font-size:1.15em;line-height:1.2;padding:.1em 0 .35em;margin-bottom:.15em;border-bottom:.08em solid #e6e6e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list{position:relative;display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:.5em;padding:.22em .1em;line-height:1.15;will-change:transform}
+.row+.row{border-top:.05em solid #efefef}
+.rk{flex:none;width:1.5em;height:1.2em;display:grid;place-items:center;font-size:.95em;color:#222}
+.rk svg{width:1.45em;height:1.2em;display:block}
 .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.am{flex:none;color:var(--hot);white-space:nowrap}
-.r1{background:linear-gradient(90deg,#fff3c4,#fff);border-color:#ffc93c}
-.r1 .rk{background:linear-gradient(#fff6d6,#ffcf4a);box-shadow:0 0 0 .08em #e0a800 inset;color:#8a5a00;position:relative}
-.r1 .rk::before{content:"👑";position:absolute;top:-.95em;left:50%;transform:translateX(-50%) rotate(-12deg);font-size:.9em}
-.r1 .nm{font-size:1.08em}
-.r2 .rk{background:linear-gradient(#ffffff,#cfd8e3);color:#4d5b6b;box-shadow:0 0 0 .08em #9fb0c2 inset}
-.r3 .rk{background:linear-gradient(#ffe9d6,#e8a46a);color:#7a4313;box-shadow:0 0 0 .08em #c47a3c inset}
+.am{flex:none;white-space:nowrap}
 .row.bump{animation:bump 1.4s ease}
-@keyframes bump{0%{background:#ffd0dd;transform:scale(1.06)}25%{transform:scale(1.06)}100%{}}
-.row.top{animation:top 2.4s ease}
-@keyframes top{0%,40%{box-shadow:0 0 0 .15em #ffc93c,0 0 1.4em #ffd36e;transform:scale(1.1)}100%{}}
-.empty{text-align:center;padding:.6em 0 .3em;font-size:.95em;opacity:.8}
+@keyframes bump{0%{background:#f1f1f1;transform:scale(1.04)}25%{transform:scale(1.04)}100%{}}
+.row.top{animation:top 2s ease}
+@keyframes top{0%,40%{transform:scale(1.07)}100%{}}
+.empty{text-align:center;padding:.5em 0 .3em;font-size:.95em;color:#777}
 
 /* ── 리모컨 ── */
 html:has(body.remote){overflow:auto;height:auto}body.remote{background:#fbe9f1;overflow:visible;height:auto;font-size:18px}
@@ -81,7 +76,7 @@ button{font:inherit;cursor:pointer;color:var(--ink)}
 </head>
 <body>
 <div class="box p-tl" id="box" aria-live="polite">
-  <div class="hd">💖 <span id="ttl">후원 TOP 10</span></div>
+  <div class="hd" id="ttl">후원 TOP 10</div>
   <div class="list" id="list"></div>
 </div>
 
@@ -137,6 +132,9 @@ const ROOM=(Q.get('room')||'').replace(/[^a-z0-9]/gi,'').slice(0,24);
 const REMOTE=Q.has('remote'),ME=Math.random().toString(36).slice(2,10);
 const TOPIC='jumarble/'+ROOM+'/rank',KEY='rank-'+ROOM;
 const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+const num=n=>Math.round(n).toLocaleString('ko-KR');
+const CROWN=[['#f7d04a','#b8860b'],['#cfd4da','#7d8790'],['#e3a56b','#9a5b25']];
+const crown=i=>{const[c,d]=CROWN[i];return '<svg viewBox="0 0 24 20" aria-label="'+(i+1)+'등"><path d="M2 6 L7 11 L12 3 L17 11 L22 6 L20 17 H4 Z" fill="'+c+'" stroke="'+d+'" stroke-width="1.3" stroke-linejoin="round"/><circle cx="2" cy="5.5" r="1.6" fill="'+c+'" stroke="'+d+'"/><circle cx="12" cy="2.4" r="1.6" fill="'+c+'" stroke="'+d+'"/><circle cx="22" cy="5.5" r="1.6" fill="'+c+'" stroke="'+d+'"/></svg>'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 /* 상태: list=[{n:아이디, a:누적 금액, t:그 금액이 된 시각}] */
@@ -159,10 +157,10 @@ function render(st){
   const top=sorted(st.list).slice(0,10),L=$('list');
   const old={};[...L.children].forEach(el=>{if(el.dataset.k)old[el.dataset.k]=el.getBoundingClientRect().top});
   L.innerHTML='';
-  if(!top.length){L.innerHTML='<div class="empty">첫 후원을 기다려요 💕</div>';prevTop='';prevAmt={};return}
+  if(!top.length){L.innerHTML='<div class="empty">첫 후원을 기다려요</div>';prevTop='';prevAmt={};return}
   top.forEach((x,i)=>{
-    const el=document.createElement('div');el.className='row'+(i<3?' r'+(i+1):'');el.dataset.k=x.n.toLowerCase();
-    el.innerHTML='<span class="rk">'+(i+1)+'</span><span class="nm">'+esc(x.n)+'</span><span class="am">'+won(x.a)+'</span>';
+    const el=document.createElement('div');el.className='row';el.dataset.k=x.n.toLowerCase();
+    el.innerHTML='<span class="rk">'+(i<3?crown(i):(i+1))+'</span><span class="nm">'+esc(x.n)+'</span><span class="am">'+num(x.a)+'</span>';
     L.appendChild(el);
   });
   [...L.children].forEach((el,i)=>{
